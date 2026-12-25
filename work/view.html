@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><title>云城犀谷 · 方案预览</title>
+<style>body{margin:0;background:#dce7ee;font:14px system-ui;color:#17394d}canvas{display:block;width:100vw;height:100vh;touch-action:none}aside{position:absolute;top:24px;left:24px;background:#fffffff0;padding:20px;border-radius:12px;box-shadow:0 6px 25px #14324818}select,button{border:1px solid #bdd0d8;padding:7px;background:white;color:inherit;border-radius:5px}small{display:block;margin-top:12px}</style>
+<canvas id="view"></canvas><aside><b>西投 · 云城犀谷　/　01</b><p>园区体量研究　·　尺寸估算</p><select id="pick"><option value="-1">全部建筑</option></select> <button id="topview">俯视</button> <button id="reset">复位</button><small>拖动旋转 · 滚轮缩放 · 选择楼栋高亮</small></aside>
+<script>
+const g=view.getContext('webgl2'),p=g.createProgram()
+function shader(t,s){let a=g.createShader(t);g.shaderSource(a,s);g.compileShader(a);if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));g.attachShader(p,a)}
+shader(g.VERTEX_SHADER,`#version 300 es
+layout(location=0)in vec3 pos;layout(location=1)in vec3 n;layout(location=2)in vec4 c;
+uniform vec4 cam;uniform float sel;out vec3 col;
+void main(){
+vec3 r=vec3(cos(cam.x),0.,-sin(cam.x)),d=vec3(sin(cam.x)*cos(cam.y),sin(cam.y),cos(cam.x)*cos(cam.y)),u=cross(d,r),q=pos-vec3(0,16,0);
+gl_Position=vec4(dot(q,r)*cam.z,dot(q,u)*cam.w,-dot(q,d)/600.,1.);
+float l=.53+.62*max(dot(n,normalize(vec3(-.6,1.,.45))),0.);
+col=pow(mix(c.rgb,vec3(1.,.42,.055),sel*.72)*l,vec3(.4545));}`)
+shader(g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 col;out vec4 color;void main(){color=vec4(col,1.);}`)
+g.linkProgram(p);g.useProgram(p);g.enable(g.DEPTH_TEST);g.clearColor(.86,.9,.93,1)
+let a=Uint8Array.from(atob('PAYLOAD'),x=>x.charCodeAt(0)),len=new DataView(a.buffer).getUint32(12,true),m=JSON.parse(new TextDecoder().decode(a.slice(20,20+len))),buf=g.createBuffer(),ib=g.createBuffer()
+for(let [t,b] of [[34962,buf],[34963,ib]]){g.bindBuffer(t,b);g.bufferData(t,a.subarray(28+len),35044)}
+m.nodes.forEach((o,i)=>{if(o.extras.estimatedFloors)pick.add(new Option(o.extras.label,i))})
+let x=-2.45,y=.58,z=161
+function draw(){
+view.width=innerWidth*devicePixelRatio;view.height=innerHeight*devicePixelRatio;g.viewport(0,0,view.width,view.height);g.clear(16640)
+g.uniform4f(g.getUniformLocation(p,'cam'),x,y,innerHeight/innerWidth/z,1/z)
+m.nodes.forEach((o,i)=>{
+for(let j=0;j<3;j++){g.enableVertexAttribArray(j);g.vertexAttribPointer(j,j==2?4:3,j==2?5121:5126,true,0,m.bufferViews[i*4+j].byteOffset)}
+g.uniform1f(g.getUniformLocation(p,'sel'),i==pick.value?1:0)
+g.drawElements(4,m.accessors[i*4+3].count,5125,m.bufferViews[i*4+3].byteOffset)
+})}
+view.onpointerdown=e=>view.setPointerCapture(e.pointerId)
+view.onpointermove=e=>{if(e.buttons){x-=e.movementX*.008;y=Math.min(1.571,Math.max(.06,y+e.movementY*.008));draw()}}
+view.onwheel=e=>{z=Math.min(440,Math.max(36,z*Math.exp(e.deltaY*.001)));draw()}
+topview.onclick=()=>{x=0;y=Math.PI/2;z=145;draw()}
+reset.onclick=()=>{x=-2.45;y=.58;z=161;pick.value=-1;draw()}
+pick.onchange=onresize=draw;draw()
+</script>

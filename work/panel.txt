@@ -1,0 +1,19 @@
+<style>
+nav{top:86px;left:50%;max-width:98vw;overflow:auto;z-index:4}nav button{padding:10px 16px}
+aside,#desk{top:151px;max-height:calc(100dvh - 235px);border-radius:14px;scrollbar-width:thin}
+aside{width:250px;left:18px;padding:16px}
+#desk{position:absolute;right:18px;background:#0b2235f7;border:1px solid #325064;width:302px;padding:16px;overflow:auto}
+#hint{display:none}#legend{left:20px;bottom:25px}#desk h2{font-size:17px}#desk button{padding:7px 10px;font-size:12px}
+#rows article{border-top:1px solid #29455a;padding:13px 0;line-height:1.75;overflow-wrap:anywhere}
+#rows b{font-size:13px}#rows small{display:block}#rows button{margin:6px 4px 0 0}#rows .state{float:right;font-size:12px;color:#69e2d0}
+#pins{position:absolute;inset:0;pointer-events:none}#pins button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;white-space:nowrap;padding:5px 8px;font-size:12px;border-radius:6px;color:white;border-bottom:3px solid #67e7dc;background:#0a263c}
+#pins button:after{content:'';position:absolute;height:12px;width:1px;top:100%;left:50%;background:#7eedda}
+input,select,dialog{background:#0a2235;color:#e3f3fc;border:1px solid #335467;border-radius:7px;padding:9px;font:inherit;min-width:0}
+input,select{width:100%}input[type=date]{color-scheme:dark}#filter{margin:10px 0 5px}dialog{width:min(430px,94vw);padding:22px;max-height:90dvh}dialog::backdrop{background:#00101eba}label{display:block;margin:10px 0;color:#a8c9db;font-size:13px}label input,label select{margin-top:5px}
+#notice{font-size:12px;line-height:1.65;color:#a5c1d2}#toggle{display:none}
+#desk[hidden],aside[hidden]{display:none}#summary{margin:10px 0}#summary div{font-size:12px}strong{font-size:18px}#list span{font-size:12px}
+@media(max-width:1120px){#toggle{display:block}#desk{z-index:5;max-width:94vw;right:8px}#legend{display:none}nav button{padding:9px 12px}}
+@media(max-width:850px){nav{top:65px}aside,#desk{top:118px;max-height:calc(100dvh - 195px)}#badge{padding:5px}header h1{font-size:13px}header button{padding:6px 4px}#toggle{font-size:11px}header{gap:4px}#panel{z-index:5}}
+</style>
+<section id="desk"><em id="section"></em><h2 id="sectionName"></h2><div id="notice"></div><input type=search id="filter" placeholder="搜索楼栋、编号或状态"><div style="display:flex;gap:6px;align-items:center"><small id="count" style="margin-right:auto"></small><button id="add">新增</button><button id="critical">仅异常</button></div><div id="rows"></div></section>
+<dialog id="dialog"><form id="form"><h2 id="editTitle"></h2><small id="tip"></small><div id="fields"></div><div style="display:flex;gap:8px"><button type=button id="cancel">取消</button><button class=on>保存到本页</button></div></form></dialog>

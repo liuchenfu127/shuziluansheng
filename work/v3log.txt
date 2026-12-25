@@ -1,0 +1,49 @@
+C:\Users\16507\Documents\Codex\2026-12-14\new-chat\work\v3.py:123: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=B.data.materials.new(c);mats[c]=m;m.use_nodes=True
+C:\Users\16507\Documents\Codex\2026-12-14\new-chat\work\v3.py:178: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  s.world=B.data.worlds.new('Day');s.world.use_nodes=True
+00:21.562  image.write      | ERROR OpenImageIO write failed: Could not open file "C:\Users\16507\.thumbnails\large\blender_32664_1a191d732d7148dedd87e7740a8431f6.png.png"
+01:30.328  render           | Saved: 'C:\Users\16507\Documents\Codex\2026-12-14\new-chat\outputs\V3-Aerial.png'
+03:31.906  render           | Saved: 'C:\Users\16507\Documents\Codex\2026-12-14\new-chat\outputs\V3-Garden.png'
+05:27.468  render           | Saved: 'C:\Users\16507\Documents\Codex\2026-12-14\new-chat\outputs\V3-Entry.png'
+Info: Saved as "Origin-V3.blend"
+INFO Draco is available, use library at D:\软件\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at D:\软件\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+23:04:47 | INFO: Starting glTF 2.0 export
+23:04:47 | INFO: Extracting primitive: bridge
+23:04:47 | INFO: Primitives created: 2
+23:04:48 | INFO: Extracting primitive: Canopy
+23:04:53 | INFO: Primitives created: 5
+23:04:54 | INFO: Extracting primitive: Courtyard | branches and foliage
+23:04:57 | INFO: Primitives created: 6
+23:04:58 | INFO: Extracting primitive: Landscape
+23:04:58 | INFO: Primitives created: 1
+23:04:58 | INFO: Extracting primitive: Meadow
+23:04:59 | INFO: Primitives created: 4
+23:04:59 | INFO: Extracting primitive: P1_1
+23:05:01 | INFO: Primitives created: 32
+23:05:01 | INFO: Extracting primitive: P1_2_1
+23:05:01 | INFO: Primitives created: 29
+23:05:01 | INFO: Extracting primitive: P1_2_2E
+23:05:01 | INFO: Primitives created: 29
+23:05:01 | INFO: Extracting primitive: P1_2_2W
+23:05:01 | INFO: Primitives created: 29
+23:05:01 | INFO: Extracting primitive: P2_1
+23:05:02 | INFO: Primitives created: 32
+23:05:02 | INFO: Extracting primitive: P2_1_1
+23:05:02 | INFO: Primitives created: 29
+23:05:02 | INFO: Extracting primitive: P2_2
+23:05:03 | INFO: Primitives created: 29
+23:05:03 | INFO: Extracting primitive: P2_2_1E
+23:05:03 | INFO: Primitives created: 28
+23:05:03 | INFO: Extracting primitive: P2_2_1W
+23:05:03 | INFO: Primitives created: 29
+23:05:03 | INFO: Extracting primitive: P2_3
+23:05:03 | INFO: Primitives created: 29
+23:05:03 | INFO: Extracting primitive: site
+23:05:04 | INFO: Primitives created: 21
+23:05:08 | INFO: Finished glTF 2.0 export in 20.932178735733032 s
+
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

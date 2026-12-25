@@ -1,0 +1,122 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>云城犀谷 · 园区数字孪生</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071927;color:#e6f5ff;font:14px "Microsoft YaHei",sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,aside,nav,footer,#legend,#tags,#hint{position:absolute}header{inset:0 0 auto;height:76px;display:flex;align-items:center;padding:0 3%;gap:18px;background:#091e2ef7;border-bottom:1px solid #284253}h1{font-size:21px;letter-spacing:2px;margin:0}small,.muted{color:#97b5c7;font-size:12px}em{font:600 11px Arial;letter-spacing:2px;color:#64e5d4}#badge{margin-left:auto;color:#ffd793;background:#473b2a;padding:6px 11px;border-radius:5px}button,select{cursor:pointer;color:inherit;background:#122f43;border:1px solid #325064;border-radius:6px;font:inherit;padding:9px 13px}button:hover,button.on{background:#68e4cf;color:#052b32}aside,nav,footer,#legend{background:#0a2133f5;border:1px solid #305065;border-radius:12px;box-shadow:0 8px 32px #00131e40}aside{left:24px;top:100px;width:272px;max-height:calc(100dvh - 122px);overflow:auto;padding:19px;scrollbar-width:thin}h2{font-size:19px;margin:7px 0}#summary{margin:18px 0;border-block:1px solid #30485a;padding:10px 0}#summary div{display:flex;align-items:center;justify-content:space-between;padding:7px 0;color:#a4bfce}strong{font:600 20px Arial;color:white}#list button{width:100%;display:flex;align-items:center;gap:9px;border:none;padding:8px;background:transparent;font-size:13px}#list button:hover,#list .on{color:#7cf5db;background:#193c50}i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}#list span{margin-left:auto;font:13px Arial}nav{top:100px;left:calc(50% + 145px);transform:translateX(-50%);display:flex;padding:5px;white-space:nowrap}nav button{border:none;background:transparent}footer{bottom:23px;right:23px;display:flex;gap:5px;padding:6px}#legend{bottom:24px;left:320px;padding:12px 10px;font-size:12px}#tags{inset:0;pointer-events:none}#tags button{position:absolute;pointer-events:auto;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap;padding:5px 9px;background:#092233ed;border:1px solid #75cbc3}#tags button:hover,#tags .on{background:#7bf7da;color:#082432}#hint{right:24px;top:102px;line-height:1.9;text-align:right;color:#acc4d2;font-size:12px;pointer-events:none}#err{position:absolute;top:45%;left:40%;background:#182f40}#fold{display:none}
+@media(max-width:1150px){#hint,#legend,header small{display:none}}
+@media(max-width:850px){header{height:60px;gap:6px}h1{font-size:15px}header button,#badge,nav button,footer button{font-size:11px;padding:7px}aside{top:108px;left:10px;max-height:calc(100dvh - 180px);width:240px}#fold{display:block}nav{top:64px;left:50%}footer{right:8px;bottom:8px}#tags button{font-size:10px;padding:3px}header em{display:none}}
+</style>
+<canvas id="view"></canvas><div id="tags"></div><div id="hint">拖动旋转　滚轮缩放<br>右键平移　点击选楼</div>
+<header><button id="fold">楼栋</button><h1>云城犀谷</h1><em>THE ORIGIN</em><small>园区数字孪生</small><span id="badge">演示数据</span><button id="load">导入数据</button><button id="download">导出</button><input hidden type=file id="file" accept=".json"></header>
+<nav id="modes"></nav><aside id="panel"><em id="code"></em><h2 id="titleB"></h2><small id="meta"></small><div id="summary"></div><div style="display:flex;align-items:center;justify-content:space-between"><b>楼栋索引</b><button id="all" style="font-size:12px;padding:5px 10px">全园</button></div><div id="list" style="margin-top:9px"></div></aside>
+<div id="legend"></div><footer><button id="home">复位</button><button id="plan">俯视</button><button id="labels">标签</button><button id="solo">单栋</button><button id="plus">＋</button><button id="minus">−</button></footer><div id="err"></div>
+<script>
+const $=id=>document.getElementById(id),view=$('view'),g=view.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
+window.onerror=m=>$('err').textContent=m
+if(!g)throw Error('请使用支持 WebGL 2 的浏览器并开启硬件加速')
+const p=g.createProgram()
+function shader(t,s){let a=g.createShader(t);g.shaderSource(a,s);g.compileShader(a);if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));g.attachShader(p,a)}
+shader(g.VERTEX_SHADER,`#version 300 es
+layout(location=0)in vec3 pos;layout(location=1)in vec3 n;layout(location=2)in vec4 c;
+uniform vec4 cam;uniform vec3 center,shift;out vec3 col,N,P;
+void main(){
+vec3 r=vec3(cos(cam.x),0.,-sin(cam.x)),d=vec3(sin(cam.x)*cos(cam.y),sin(cam.y),cos(cam.x)*cos(cam.y)),u=cross(d,r);
+P=pos+shift;vec3 q=P-center;
+gl_Position=vec4(dot(q,r)*cam.z,dot(q,u)*cam.w,-dot(q,d)/4000.,1.);
+N=n;col=pow(c.rgb,vec3(.4545));}`)
+shader(g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 col,N,P;uniform vec3 tint;uniform float picked,num,kind;out vec4 color;
+void main(){
+if(num>0.){color=vec4(num/255.,0.,0.,1.);return;}
+vec3 bg=vec3(.031,.097,.154);float sun=.62+.42*dot(N,normalize(vec3(-.5,1.,-.43)));
+vec3 v=col;
+if(kind==1.){
+float edge=step(.62,col.r);
+v=mix(tint,vec3(.68,.89,.98),edge*.91);
+if(abs(N.y)<.2&&edge<.5){
+float a=abs(N.x)>.5?P.z:P.x;
+v*=.78+.22*smoothstep(0.,65.,P.y);
+v+=.08*step(.94,fract(a*.63));}
+v=mix(v,vec3(.23,1.,.85),picked*.48);
+v+=picked*.13;
+}else{
+v=mix(bg,col*vec3(.37,.55,.69),.68);
+if(kind==2.)v=vec3(.13,.43,.38);
+if(col.g>col.r*1.3)v=vec3(.1,.32,.34);
+if(col.b>col.r*1.65)v=vec3(.07,.39,.53);
+if(P.y<0.){vec2 k=abs(fract(P.xz/20.)-.5);v=bg+vec3(.015,.04,.058)*smoothstep(.475,.5,max(k.x,k.y));}
+v=mix(v,bg,smoothstep(135.,372.,length(P.xz))*.86);}
+color=vec4(v*sun,1.);}`)
+g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p))
+g.useProgram(p);g.enable(g.DEPTH_TEST)
+let a=Uint8Array.from(atob('GLBDATA'),x=>x.charCodeAt(0)),len=new DataView(a.buffer).getUint32(12,true),m=JSON.parse(new TextDecoder().decode(a.slice(20,20+len)))
+for(let t of [34962,34963]){g.bindBuffer(t,g.createBuffer());g.bufferData(t,a.subarray(28+len),35044)}
+let data=SAMPLE_DATA,build=m.nodes.filter(n=>n.name.startsWith('P')),sel=null,mode=0,show=true,only=false,x=-2.45,y=.72,z=160,center=[0,20,0],mobile=()=>innerWidth<=850
+let u=Object.fromEntries(['cam','center','shift','num','kind','picked','tint'].map(k=>[k,g.getUniformLocation(p,k)]))
+const row=n=>data.buildings.find(b=>b.id===n.name),levels=n=>n.extras.estimated_levels
+const palette=['#338dc5','#52d8b3','#f3be60','#ff746b'],names=['园区总览','出租率','日用电','告警']
+function color(n){let b=row(n);return palette[mode===1?b.occupancy>=90?1:b.occupancy>=75?0:2:mode===2?b.kwh>=10000?3:b.kwh>=5000?2:0:mode===3?b.alerts?3:1:0]}
+function rgb(c){return c.slice(1).match(/../g).map(t=>parseInt(t,16)/255)}
+function btn(parent,name,f,on=false){let b=document.createElement('button');b.textContent=name;b.onclick=f;b.classList.toggle('on',on);$(parent).append(b);return b}
+function focusB(n){sel=n;only=false;center=n.translation.slice();z=Math.max(67,n.translation[1]*1.7);if(mobile()){z*=1.4;$('panel').hidden=true}update()}
+function home(){sel=null;only=false;center=[0,20,0];x=-2.45;y=.72;z=Math.max(157,174*innerHeight/Math.max(250,innerWidth-(mobile()?0:300)));update()}
+function update(){
+ let rows=sel?[row(sel)]:data.buildings,sum=k=>rows.reduce((s,r)=>s+r[k],0)
+ $('code').textContent=sel?sel.name:'CAMPUS  /  10'
+ $('titleB').textContent=sel?sel.extras.label:'园区概览'
+ $('meta').textContent=data.date+'　'+(sel?'约 '+levels(sel)+' 层 · 估算':'一期 4 栋　 二期 6 栋')
+ $('badge').textContent=data.demo?'演示数据':'本地快照'
+ $('summary').innerHTML=[[sel?'出租率':'楼栋平均出租率',(sum('occupancy')/rows.length).toFixed(1)+'%'],['日用电量 · kWh',sum('kwh').toLocaleString()],['待处理告警',sum('alerts')]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
+ for(let id of ['modes','list','tags'])$(id).replaceChildren()
+ names.forEach((n,i)=>btn('modes',n,()=>{mode=i;update()},mode===i))
+ build.forEach(n=>{
+ let b=row(n),dot='<i style="background:'+(mode?color(n):b.alerts?palette[3]:palette[1])+'"></i>'
+ let r=btn('list','',()=>focusB(n),n===sel);r.innerHTML=dot+n.extras.label+'<span>'+[b.alerts?'! '+b.alerts:'—',b.occupancy+'%',b.kwh.toLocaleString(),b.alerts][mode]+'</span>'
+ n.tag=btn('tags','',()=>focusB(n),n===sel);n.tag.innerHTML=dot+n.extras.label
+ })
+ $('legend').innerHTML=[['正常','有告警'],['≥90%','75% 至不足 90%','＜75%'],['＜5,000','5,000 至不足 10,000','≥10,000 kWh'],['正常','有告警']][mode].map((s,i)=>'<i style="background:'+palette[[[1,3],[1,0,2],[0,2,3],[1,3]][mode][i]]+'"></i>'+s).join('　　 ')
+ $('solo').classList.toggle('on',only);$('labels').classList.toggle('on',show);draw()
+}
+function draw(hit=false){
+ let w=innerWidth,h=innerHeight,scale=h/(2*z),left=mobile()?0:148
+ g.viewport(0,0,view.width,view.height)
+ g.clearColor(.031,.097,.154,1);g.clear(16640)
+ g.uniform4f(u.cam,x,y,h/w/z,1/z);g.uniform3fv(u.center,[center[0]-left*Math.cos(x)/scale,center[1],center[2]+left*Math.sin(x)/scale])
+ let used=[]
+ for(let [i,n] of m.nodes.entries()){
+ let is=n.name.startsWith('P'),t=n.translation||[0,0,0]
+ if(only&&n!==sel){if(is)n.tag.hidden=true;continue}
+ for(let j=0;j<3;j++){g.enableVertexAttribArray(j);g.vertexAttribPointer(j,j==2?4:3,j==2?5121:5126,true,0,m.bufferViews[i*4+j].byteOffset)}
+ g.uniform3fv(u.shift,t);g.uniform1f(u.num,hit?i+1:0);g.uniform1f(u.kind,is?1:n.name==='Landscape'?2:0);g.uniform1f(u.picked,n===sel?1:0);g.uniform3fv(u.tint,is?rgb(color(n)):[0,0,0])
+ g.drawElements(4,m.accessors[i*4+3].count,5125,m.bufferViews[i*4+3].byteOffset)
+ if(is&&!hit){
+ let [X,Y,Z]=t.map((v,j)=>v-center[j]);Y+=m.accessors[i*4].max[1]
+ let l=left+w/2+scale*(X*Math.cos(x)-Z*Math.sin(x)),top=h/2-scale*(Y*Math.cos(y)-(X*Math.sin(x)+Z*Math.cos(x))*Math.sin(y))-5
+ let hide=!show||sel&&sel!==n||top<145||l<left*2+32||used.some(([a,b])=>Math.abs(a-l)<92&&Math.abs(b-top)<28)
+ n.tag.hidden=!!hide;if(!hide){used.push([l,top]);n.tag.style.left=l+'px';n.tag.style.top=top+'px'}
+ }}
+}
+function resize(){let d=Math.min(2,devicePixelRatio);view.width=innerWidth*d;view.height=innerHeight*d;draw()}
+let drag=null
+view.oncontextmenu=e=>e.preventDefault()
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y,center.slice(),e.button]}
+view.onpointermove=e=>{if(!drag)return;let [a,b,X,Y,c,k]=drag,dx=e.clientX-a,dy=e.clientY-b
+if(k===2){let f=2*z/innerHeight;center=[c[0]-f*(dx*Math.cos(x)+dy*Math.sin(x)),c[1],c[2]+f*(dx*Math.sin(x)-dy*Math.cos(x))]}
+else{x=X-dx*.007;y=Math.min(Math.PI/2,Math.max(.12,Y+dy*.006))}draw()}
+view.onpointerup=e=>{if(!drag)return;let [a,b]=drag;drag=null;if(Math.hypot(e.clientX-a,e.clientY-b)>4||e.button)return
+draw(true);let v=new Uint8Array(4);g.readPixels(Math.floor(e.clientX*view.width/innerWidth),view.height-1-Math.floor(e.clientY*view.height/innerHeight),1,1,g.RGBA,g.UNSIGNED_BYTE,v)
+let n=m.nodes[v[0]-1];if(build.includes(n))focusB(n);else home()}
+function zoom(f){z=Math.min(450,Math.max(24,z*f));draw()}
+view.onwheel=e=>zoom(Math.exp(e.deltaY*.001))
+$('minus').onclick=()=>zoom(1.25);$('plus').onclick=()=>zoom(.8)
+$('home').onclick=$('all').onclick=home;$('plan').onclick=()=>{home();x=0;y=Math.PI/2;draw()}
+$('labels').onclick=()=>{show=!show;update()};$('solo').onclick=()=>{if(!sel)focusB(build[0]);only=!only;update()}
+$('fold').onclick=()=>$('panel').hidden=!$('panel').hidden
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{
+ let q=JSON.parse(await e.target.files[0].text())
+ if(!/^\d{4}-\d\d-\d\d$/.test(q.date)||typeof q.demo!=='boolean'||!Array.isArray(q.buildings)||q.buildings.length!==10||!build.every(n=>q.buildings.some(b=>b.id===n.name&&Number.isFinite(b.occupancy)&&b.occupancy>=0&&b.occupancy<=100&&Number.isFinite(b.kwh)&&b.kwh>=0&&Number.isInteger(b.alerts)&&b.alerts>=0)))throw Error()
+ data=q;update()
+}catch{alert('数据未替换。请按 Twin-data.json 填写日期、demo 和全部 10 个楼栋的数值。')}e.target.value=''}
+$('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='Twin-'+data.date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('panel').hidden=mobile();home();resize();window.onresize=resize
+</script></html>
+
